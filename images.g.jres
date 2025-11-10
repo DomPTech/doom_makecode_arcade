@@ -19,6 +19,21 @@
         "mimeType": "image/x-mkcd-f4",
         "displayName": "coin0"
     },
+    "image5": {
+        "data": "hwQQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC7u7sLAAAAAMvMzAsAAAAAy//PCwAAAADL/88LAAAAAMv/zwsAAAAAy8zMCwAAAAC7u7sLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "mimeType": "image/x-mkcd-f4",
+        "displayName": "bullet"
+    },
+    "image6": {
+        "data": "hwQIAAgAAAAAAAAAAAAAALC7ywxbUd3zW1Hd87C7ywwAAAAAAAAAAA==",
+        "mimeType": "image/x-mkcd-f4",
+        "displayName": "coin3"
+    },
+    "image7": {
+        "data": "hwQQABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAVQUFAPD/AABQVfD///8AAFD0/////wAAVRTxERHxAFBF9P////8AAFD0/x/x8QAAVVUF////AFBVAAUA8P8AAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "mimeType": "image/x-mkcd-f4",
+        "displayName": "blaster"
+    },
     "song1": {
         "data": "00780004080200",
         "mimeType": "application/mkcd-song",

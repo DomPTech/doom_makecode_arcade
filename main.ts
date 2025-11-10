@@ -10,9 +10,9 @@ class CoinManager {
         my_sprite.setVelocity(15, 16)
         Render.setOffsetZ(my_sprite, -24)
         //  Place randomly on a tile
-        tiles.placeOnRandomTile(my_sprite, assets.tile`level1`)
+        tiles.placeOnRandomTile(my_sprite, assets.tile`transparency16`)
         //  Add simple animation
-        Render.setSpriteAnimations(my_sprite, Render.createAnimations(150, [assets.image`myImage`, assets.image`myImage`, assets.image`myImage`, assets.image`myImage`, assets.image`myImage`, assets.image`myImage`]))
+        Render.setSpriteAnimations(my_sprite, Render.createAnimations(150, [assets.image`coin3`, assets.image`coin0`]))
         return my_sprite
     }
     
@@ -34,9 +34,10 @@ class EnemyManager {
         let my_sprite = sprites.create(this.list_img[index], SpriteKind.Enemy)
         Render.takeoverSceneSprites()
         my_sprite.scale = 0.5
-        my_sprite.setBounceOnWall(true)
-        my_sprite.setVelocity(10, 8)
-        tiles.placeOnRandomTile(my_sprite, assets.tile`level1`)
+        //  my_sprite.set_bounce_on_wall(True)
+        //  my_sprite.set_velocity(10, 8)
+        my_sprite.follow(Render.getRenderSpriteInstance(), 10)
+        tiles.placeOnRandomTile(my_sprite, assets.tile`transparency16`)
         Render.setSpriteAnimations(my_sprite, this.list_ani[index])
         return my_sprite
     }
@@ -45,8 +46,8 @@ class EnemyManager {
 
 controller.A.onEvent(ControllerButtonEvent.Pressed, function on_a_pressed() {
     /** Fire projectile in facing direction */
-    let speed = 200
-    let projectile = sprites.createProjectileFromSprite(assets.image`myImage`, Render.getRenderSpriteInstance(), Render.getAttribute(Render.attribute.dirX) * speed, Render.getAttribute(Render.attribute.dirY) * speed)
+    let speed = 500
+    let projectile = sprites.createProjectileFromSprite(assets.image`bullet`, Render.getRenderSpriteInstance(), Render.getAttribute(Render.attribute.dirX) * speed, Render.getAttribute(Render.attribute.dirY) * speed)
     projectile.scale = 0.5
     music.baDing.play()
 })
@@ -68,10 +69,12 @@ controller.menu.onEvent(ControllerButtonEvent.Pressed, function on_menu_pressed(
     /** Toggle camera mode */
     Render.toggleViewMode()
 })
+let is_invulnerable = false
 //  --- COLLISION HANDLERS ---
 function setup_collisions() {
     //  Enemy hit by projectile
     //  Player collects coin
+    //  Player hits enemy
     sprites.onOverlap(SpriteKind.Enemy, SpriteKind.Projectile, function on_enemy_projectile_overlap(sprite: Sprite, other_sprite: Sprite) {
         music.baDing.play()
         info.changeScoreBy(1)
@@ -83,6 +86,11 @@ function setup_collisions() {
         info.changeLifeBy(1)
         coin_sprite.destroy()
     })
+    sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, function on_player_enemy_overlap(player_sprite: Sprite, enemy_sprite: Sprite) {
+        music.baDing.play()
+        info.changeLifeBy(-1)
+        enemy_sprite.destroy()
+    })
 }
 
 //  --- GAME INITIALIZATION ---
@@ -90,8 +98,8 @@ function initialize_game() {
     let i: number;
     //  Setup world
     game.stats = true
-    tiles.setCurrentTilemap(tilemap`level1`)
-    scene.setBackgroundImage(assets.image`myImage`)
+    tiles.setCurrentTilemap(tilemap`level0`)
+    scene.setBackgroundImage(assets.image`background`)
     Render.getRenderSpriteInstance().setPosition(114, 115)
     //  Create coins
     let coin_manager = new CoinManager()
@@ -100,13 +108,18 @@ function initialize_game() {
     }
     //  Create enemies
     let enemy_manager = new EnemyManager()
-    for (i = 0; i < 100; i++) {
+    for (i = 0; i < 8; i++) {
         enemy_manager.spawn_enemy()
     }
     //  Setup player controls and collisions
     setup_collisions()
+    forever(function on_forever() {
+        coin_manager.spawn_coin()
+        pause(1000)
+    })
 }
 
+//  sprite = sprites.create(assets.image("blaster"), SpriteKind.player)
+//  sprite.set_stay_in_screen(True)
 //  --- START GAME ---
 initialize_game()
-scene.setBackgroundImage(assets.image`background`)

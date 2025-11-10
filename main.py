@@ -11,16 +11,15 @@ class CoinManager:
         Render.set_offset_z(my_sprite, -24)
 
         # Place randomly on a tile
-        tiles.place_on_random_tile(my_sprite, assets.tile("level1"))
+        tiles.place_on_random_tile(my_sprite, assets.tile("transparency16"))
 
         # Add simple animation
         Render.set_sprite_animations(my_sprite,
             Render.create_animations(150, [
-                assets.image("myImage"), assets.image("myImage"), assets.image("myImage"), assets.image("myImage"), assets.image("myImage"), assets.image("myImage")
+                assets.image("coin3"), assets.image("coin0")
             ])
         )
         return my_sprite
-
 
 # --- ENEMY MANAGEMENT ---
 class EnemyManager:
@@ -44,17 +43,18 @@ class EnemyManager:
         my_sprite = sprites.create(self.list_img[index], SpriteKind.enemy)
         Render.takeover_scene_sprites()
         my_sprite.scale = 0.5
-        my_sprite.set_bounce_on_wall(True)
-        my_sprite.set_velocity(10, 8)
-        tiles.place_on_random_tile(my_sprite, assets.tile("level1"))
+        # my_sprite.set_bounce_on_wall(True)
+        # my_sprite.set_velocity(10, 8)
+        my_sprite.follow(Render.get_render_sprite_instance(), 10)
+        tiles.place_on_random_tile(my_sprite, assets.tile("transparency16"))
         Render.set_sprite_animations(my_sprite, self.list_ani[index])
         return my_sprite
 
 def on_a_pressed():
     """Fire projectile in facing direction"""
-    speed = 200
+    speed = 500
     projectile = sprites.create_projectile_from_sprite(
-        assets.image("myImage"),
+        assets.image("bullet"),
         Render.get_render_sprite_instance(),
         Render.get_attribute(Render.attribute.DIR_X) * speed,
         Render.get_attribute(Render.attribute.DIR_Y) * speed
@@ -72,7 +72,6 @@ def on_b_pressed():
 
 controller.B.on_event(ControllerButtonEvent.PRESSED, on_b_pressed)
 
-
 def on_b_released():
     """Reset zoom out"""
     while Render.get_attribute(Render.attribute.FOV) < Render.get_default_fov():
@@ -81,13 +80,13 @@ def on_b_released():
 
 controller.B.on_event(ControllerButtonEvent.RELEASED, on_b_released)
 
-
 def on_menu_pressed():
     """Toggle camera mode"""
     Render.toggle_view_mode()
 
 controller.menu.on_event(ControllerButtonEvent.PRESSED, on_menu_pressed)
 
+is_invulnerable = False
 # --- COLLISION HANDLERS ---
 def setup_collisions():
     # Enemy hit by projectile
@@ -102,16 +101,23 @@ def setup_collisions():
         music.ba_ding.play()
         info.change_life_by(1)
         coin_sprite.destroy()
+    
+    # Player hits enemy
+    def on_player_enemy_overlap(player_sprite, enemy_sprite):
+        music.ba_ding.play()
+        info.change_life_by(-1)
+        enemy_sprite.destroy()
 
     sprites.on_overlap(SpriteKind.enemy, SpriteKind.projectile, on_enemy_projectile_overlap)
     sprites.on_overlap(SpriteKind.player, SpriteKind.food, on_player_coin_overlap)
+    sprites.on_overlap(SpriteKind.player, SpriteKind.enemy, on_player_enemy_overlap)
 
 # --- GAME INITIALIZATION ---
 def initialize_game():
     # Setup world
     game.stats = True
-    tiles.set_current_tilemap(tilemap("level1"))
-    scene.set_background_image(assets.image("myImage"))
+    tiles.set_current_tilemap(tilemap("level0"))
+    scene.set_background_image(assets.image("background"))
     Render.get_render_sprite_instance().set_position(114, 115)
 
     # Create coins
@@ -121,13 +127,19 @@ def initialize_game():
 
     # Create enemies
     enemy_manager = EnemyManager()
-    for i in range(100):
+    for i in range(8):
         enemy_manager.spawn_enemy()
 
     # Setup player controls and collisions
     setup_collisions()
+    
+    def on_forever():
+        coin_manager.spawn_coin()
+        pause(1000)
+    forever(on_forever)
 
+    # sprite = sprites.create(assets.image("blaster"), SpriteKind.player)
+    # sprite.set_stay_in_screen(True)
 
 # --- START GAME ---
 initialize_game()
-scene.set_background_image(assets.image("""background"""))
