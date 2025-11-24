@@ -5,6 +5,10 @@ function dist_to_point(loc: tiles.Location): number {
     return Math.sqrt(dx * dx + dy * dy)
 }
 
+function move_default() {
+    Render.moveWithController(2, 3, 1)
+}
+
 //  --- COIN MANAGEMENT ---
 class CoinManager {
     //  Spawns a coin and returns it
@@ -118,20 +122,13 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, function on_a_pressed() {
     music.pewPew.play()
     show_muzzle_flash()
 })
-//  while controller.B.is_pressed() and Render.get_attribute(Render.attribute.FOV) > Render.get_default_fov() - 0.6:
-//      Render.set_attribute(Render.attribute.FOV, Render.get_attribute(Render.attribute.FOV) - 0.06)
-//      pause(20)
 controller.B.onEvent(ControllerButtonEvent.Pressed, function on_b_pressed() {
     /** Zoom in camera gradually */
     //  Render.jump(Render.get_render_sprite_variable())
     Render.moveWithController(5, 3, 1)
 })
 controller.B.onEvent(ControllerButtonEvent.Released, function on_b_released() {
-    /** Reset zoom out */
-    while (Render.getAttribute(Render.attribute.fov) < Render.getDefaultFov()) {
-        Render.setAttribute(Render.attribute.fov, Render.getAttribute(Render.attribute.fov) + 0.06)
-        pause(20)
-    }
+    move_default()
 })
 controller.menu.onEvent(ControllerButtonEvent.Pressed, function on_menu_pressed() {
     /** Toggle camera mode */
@@ -198,6 +195,7 @@ function initialize_game() {
     
     //  Setup world
     game.stats = true
+    move_default()
     //  test = ""
     //  game.ask_for_string(test, 5, True)
     info.setLife(10)

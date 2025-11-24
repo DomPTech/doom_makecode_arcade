@@ -4,6 +4,9 @@ def dist_to_point(loc: tiles.Location):
     dy = loc.y - mysprite.y
     return Math.sqrt(dx*dx + dy*dy) 
 
+def move_default():
+    Render.moveWithController(2, 3, 1)
+
 # --- COIN MANAGEMENT ---
 class CoinManager:
     # Spawns a coin and returns it
@@ -113,17 +116,11 @@ def on_b_pressed():
     """Zoom in camera gradually"""
     # Render.jump(Render.get_render_sprite_variable())
     Render.moveWithController(5, 3, 1)
-    # while controller.B.is_pressed() and Render.get_attribute(Render.attribute.FOV) > Render.get_default_fov() - 0.6:
-    #     Render.set_attribute(Render.attribute.FOV, Render.get_attribute(Render.attribute.FOV) - 0.06)
-    #     pause(20)
 
 controller.B.on_event(ControllerButtonEvent.PRESSED, on_b_pressed)
 
 def on_b_released():
-    """Reset zoom out"""
-    while Render.get_attribute(Render.attribute.FOV) < Render.get_default_fov():
-        Render.set_attribute(Render.attribute.FOV, Render.get_attribute(Render.attribute.FOV) + 0.06)
-        pause(20)
+    move_default()
 
 controller.B.on_event(ControllerButtonEvent.RELEASED, on_b_released)
 
@@ -220,6 +217,7 @@ def initialize_game():
     global muzzle_flash_sprite
     # Setup world
     game.stats = True
+    move_default()
 
     # test = ""
     # game.ask_for_string(test, 5, True)
