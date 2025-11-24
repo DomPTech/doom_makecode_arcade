@@ -9,21 +9,47 @@ class CoinManager:
     # Spawns a coin and returns it
     def spawn_coin(self):
         # Create coin sprite
-        my_sprite = sprites.create(assets.image("coin0"), SpriteKind.food)
+        my_sprite = sprites.create(assets.image("heart1"), SpriteKind.food)
         Render.takeover_scene_sprites()
         my_sprite.scale = 0.5
         my_sprite.set_bounce_on_wall(True)
         my_sprite.set_velocity(15, 16)
-        Render.set_offset_z(my_sprite, -24)
+        Render.set_sprite_attribute(my_sprite, RCSpriteAttribute.ZOFFSET, 2)
         tiles.place_on_random_tile(my_sprite, assets.tile("transparency16"))
 
         # Add simple animation
         Render.set_sprite_animations(my_sprite,
             Render.create_animations(150, [
-                assets.image("coin3"), assets.image("coin0")
+                assets.image("heart1"), 
+                assets.image("heart2"),
+                assets.image("heart3")
             ])
         )
         return my_sprite
+
+class Enemy:
+    def __init__(self, shoots: bool = False, frames: List[Image] = []):
+        if (len(frames) <= 0): return
+
+        my_sprite = sprites.create(frames[0], SpriteKind.enemy)
+        Render.set_sprite_animations(my_sprite, Render.create_animations(150, frames))
+
+        self.shoots = shoots
+
+class MyCustomSprite(Sprite):
+    def __init__(self, img: Image):
+        # Call the parent class's constructor
+        super().__init__(img)
+        # Add custom properties or initialize them here
+        self.my_custom_property = "Hello"
+        self.health = 100
+
+    def update_custom_behavior(self):
+        # Define custom behavior for this sprite
+        # For example, move it, change its image, or check for collisions
+        self.x += 1
+        if self.x > screen.width:
+            self.x = 0
 
 # --- ENEMY MANAGEMENT ---
 class EnemyManager:
@@ -46,20 +72,18 @@ class EnemyManager:
         index = randint(0, len(self.list_img) - 1)
         my_sprite = sprites.create(self.list_img[index], SpriteKind.enemy)
         Render.takeover_scene_sprites()
-        my_sprite.scale = 0.5
-        # my_sprite.set_bounce_on_wall(True)
+        my_sprite.scale = 0.75
+        my_sprite.set_bounce_on_wall(True)
         # my_sprite.set_velocity(10, 8)
         my_sprite.follow(Render.get_render_sprite_instance(), 10)
 
         # Place randomly on a tile
         empty_spaces = tiles.get_tiles_by_type(assets.tile("transparency16"))
 
-        for i in range(len(empty_spaces)-1):
+        for i in range(len(empty_spaces) - 1, -1, -1):
             loc = empty_spaces[i]
             distance = dist_to_point(loc)
-            console.log(distance)
             if distance <= 100:
-                console.log("removed")
                 empty_spaces.remove_at(i)
 
         tile_to_place = empty_spaces[randint(0, len(empty_spaces)-1)]
@@ -79,16 +103,19 @@ def on_a_pressed():
         Render.get_attribute(Render.attribute.DIR_Y) * speed
     )
     projectile.scale = 0.5
-    music.ba_ding.play()
+    Render.takeover_scene_sprites()
+    music.pew_pew.play()
     show_muzzle_flash()
 
 controller.A.on_event(ControllerButtonEvent.PRESSED, on_a_pressed)
 
 def on_b_pressed():
     """Zoom in camera gradually"""
-    while controller.B.is_pressed() and Render.get_attribute(Render.attribute.FOV) > Render.get_default_fov() - 0.6:
-        Render.set_attribute(Render.attribute.FOV, Render.get_attribute(Render.attribute.FOV) - 0.06)
-        pause(20)
+    # Render.jump(Render.get_render_sprite_variable())
+    Render.moveWithController(5, 3, 1)
+    # while controller.B.is_pressed() and Render.get_attribute(Render.attribute.FOV) > Render.get_default_fov() - 0.6:
+    #     Render.set_attribute(Render.attribute.FOV, Render.get_attribute(Render.attribute.FOV) - 0.06)
+    #     pause(20)
 
 controller.B.on_event(ControllerButtonEvent.PRESSED, on_b_pressed)
 
@@ -111,7 +138,7 @@ is_invulnerable = False
 def setup_collisions():
     # Enemy hit by projectile
     def on_enemy_projectile_overlap(sprite, other_sprite):
-        music.ba_ding.play()
+        music.small_crash.play()
         info.change_score_by(1)
         sprite.destroy()
 
@@ -136,11 +163,23 @@ def setup_collisions():
     def on_player_coin_overlap(player_sprite, coin_sprite):
         music.ba_ding.play()
         info.change_life_by(1)
+
+        particle_sprite = sprites.create(assets.image("heart4"))
+        particle_sprite.set_position(coin_sprite.x, coin_sprite.y)
         coin_sprite.destroy()
+
+        Render.set_sprite_animations(particle_sprite,
+            Render.create_animations(100, [
+                assets.image("heart4"),
+                assets.image("heart5"),
+            ])
+        )
+        pause(300)        
+        particle_sprite.destroy()   
     
     # Player hits enemy
     def on_player_enemy_overlap(player_sprite, enemy_sprite):
-        music.ba_ding.play()
+        music.zapped.play()
         info.change_life_by(-1)
         enemy_sprite.destroy()
 
@@ -148,13 +187,49 @@ def setup_collisions():
     sprites.on_overlap(SpriteKind.player, SpriteKind.food, on_player_coin_overlap)
     sprites.on_overlap(SpriteKind.player, SpriteKind.enemy, on_player_enemy_overlap)
 
+muzzle_flash_sprite: Sprite = None
+
+def show_muzzle_flash(): 
+    global muzzle_flash_sprite   
+
+    if (muzzle_flash_sprite != None):
+        muzzle_flash_sprite.destroy()
+
+    muzzle_flash_sprite = sprites.create(assets.image("flash1"))
+    muzzle_flash_sprite.set_scale(0.3, ScaleAnchor.MIDDLE)
+    Render.takeover_scene_sprites()
+    
+    offset_x = Render.get_attribute(Render.attribute.DIR_X) * 5
+    offset_y = Render.get_attribute(Render.attribute.DIR_Y) * 5
+
+    muzzle_flash_sprite.set_position(Render.get_render_sprite_instance().x + offset_x, Render.get_render_sprite_instance().y + offset_y)
+    Render.set_sprite_animations(muzzle_flash_sprite,
+    Render.create_animations(50, [
+            assets.image("flash1"),
+            assets.image("flash2"),
+            assets.image("flash3"),
+        ])
+    )
+    Render.set_sprite_attribute(muzzle_flash_sprite, RCSpriteAttribute.ZOFFSET, 1)
+    pause(150)
+    muzzle_flash_sprite.destroy()
+    muzzle_flash_sprite = None
+
 # --- GAME INITIALIZATION ---
 def initialize_game():
+    global muzzle_flash_sprite
     # Setup world
     game.stats = True
-    tiles.set_current_tilemap(tilemap("level0"))
+
+    # test = ""
+    # game.ask_for_string(test, 5, True)
+
+    info.set_life(10)
+    tiles.set_current_tilemap(tilemap("level4"))
     scene.set_background_image(assets.image("background"))
     Render.get_render_sprite_instance().set_position(114, 115)
+
+    game.splash("DOOM", "(Budget version)")
 
     # Create coins
     coin_manager = CoinManager()
@@ -171,12 +246,14 @@ def initialize_game():
     
     # blaster = sprites.create(assets.image("blaster"))
     # blaster.set_scale(0.8, ScaleAnchor.BOTTOM)
-    # def on_forever():
-    #     offset_x = Render.get_attribute(Render.attribute.DIR_X) * 5
-    #     offset_y = Render.get_attribute(Render.attribute.DIR_Y) * 5
+    def on_forever():
+        if (muzzle_flash_sprite == None): 
+            return
+        offset_x = Render.get_attribute(Render.attribute.DIR_X) * 5
+        offset_y = Render.get_attribute(Render.attribute.DIR_Y) * 5
 
-    #     blaster.set_position(Render.get_render_sprite_instance().x + offset_x, Render.get_render_sprite_instance().y + offset_y)
-    # forever(on_forever)
+        muzzle_flash_sprite.set_position(Render.get_render_sprite_instance().x + offset_x, Render.get_render_sprite_instance().y + offset_y)
+    forever(on_forever)
 
     def on_update_interval():
         enemy_manager.spawn_enemy()
@@ -184,25 +261,6 @@ def initialize_game():
 
     # sprite = sprites.create(assets.image("blaster"), SpriteKind.player)
     # sprite.set_stay_in_screen(True)
-
-def show_muzzle_flash():    
-    particle_sprite = sprites.create(assets.image("flash1"))
-    particle_sprite.set_scale(0.5, ScaleAnchor.MIDDLE)
-    
-    offset_x = Render.get_attribute(Render.attribute.DIR_X) * 5
-    offset_y = Render.get_attribute(Render.attribute.DIR_Y) * 5
-
-    particle_sprite.set_position(Render.get_render_sprite_instance().x + offset_x, Render.get_render_sprite_instance().y + offset_y)
-    Render.set_sprite_animations(particle_sprite,
-    Render.create_animations(100, [
-            assets.image("flash1"),
-            assets.image("flash2"),
-            assets.image("flash3"),
-        ])
-    )
-    Render.set_offset_z(particle_sprite, -10)
-    pause(200)
-    particle_sprite.destroy()
 
 # --- START GAME ---
 initialize_game()

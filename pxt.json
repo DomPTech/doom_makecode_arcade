@@ -3,7 +3,7 @@
     "description": "",
     "dependencies": {
         "device": "*",
-        "pxt-Raycasting": "github:aqeeaqee/pxt-raycasting#v0.3.2"
+        "pxt-raycasting": "github:aqeeaqee/pxt-raycasting#v0.3.18"
     },
     "files": [
         "main.blocks",
